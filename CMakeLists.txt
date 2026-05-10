@@ -98,9 +98,11 @@ zc_enable_sanitizers(zc)
 
 if(APPLE)
   target_link_libraries(zc PUBLIC
+    "-framework CoreFoundation"
+    "-framework CoreGraphics"
+    "-framework CoreText"
     "-framework Metal"
     "-framework QuartzCore"
-    "-framework CoreText"
   )
 endif()
 
@@ -109,10 +111,33 @@ if(ZC_BUILD_NODE)
 endif()
 
 if(ZC_ENABLE_TESTS)
+  include(FetchContent)
+  FetchContent_Declare(
+    Catch2
+    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+    GIT_TAG        v3.7.1
+    SYSTEM
+  )
+  FetchContent_MakeAvailable(Catch2)
+
   enable_testing()
+
+  # Smoke-test demo — kept as a basic sanity check
   add_executable(zc_demo tests/demo.cpp)
   target_link_libraries(zc_demo PRIVATE zc)
   zc_set_warnings(zc_demo)
   zc_enable_sanitizers(zc_demo)
   add_test(NAME zc_demo COMMAND zc_demo)
+
+  # Unit + integration tests
+  add_executable(zc_tests
+    tests/test_math.cpp
+    tests/test_glyph_extractor.cpp
+  )
+  target_link_libraries(zc_tests PRIVATE zc Catch2::Catch2WithMain)
+  zc_set_warnings(zc_tests)
+  zc_enable_sanitizers(zc_tests)
+
+  include(Catch)
+  catch_discover_tests(zc_tests)
 endif()
